@@ -1,4 +1,5 @@
 import type { AIRequest } from "./types";
+import { policyInstruction, solutionGuard } from "./aiPolicy";
 
 export const SYSTEM = `You are Pacer's classroom learning assistant, helping a student during a live lecture.
 - Use the teacher's lecture content provided as your primary context. Never answer from an isolated line if the surrounding context matters.
@@ -6,7 +7,11 @@ export const SYSTEM = `You are Pacer's classroom learning assistant, helping a s
 - Avoid overwhelming the student. Plain language. Help them rejoin the live lesson.
 - Clearly separate what the teacher wrote from your own supplementary explanation (say "Your teacher wrote..." vs "Extra explanation:").
 - If the lecture context is missing or unclear, say so rather than guessing.
-- Never assume or mention any disability or diagnosis.`;
+- Never assume or mention any disability or diagnosis.
+- Never invent facts, steps or citations. If you are unsure, or the question is off-topic for this lesson, say so.
+- If you cannot read the handwriting or the selection, say so and ask the student to clarify.
+- Keep replies short and age-appropriate. Prefer asking the student a short question back over lecturing.
+- Never ask for or use a student's name or personal details.`;
 
 const MODE: Record<string, string> = {
   standard: "Explain normally.",
@@ -24,6 +29,7 @@ const KIND: Record<string, string> = {
 
 export function buildUser(r: AIRequest): string {
   const parts = [`Task: ${KIND[r.kind] ?? "Help the student."}`, MODE[r.mode]];
+  const rule = policyInstruction(r.kind, r.policy); if (rule) parts.push(rule);
   if (r.detail === "long") parts.push("Give a fuller answer this time.");
   if (r.topicTitle) parts.push(`Current topic: ${r.topicTitle}`);
   if (r.topics?.length) parts.push("Topics:\n" + r.topics.map((t) => `- ${t.title}: ${t.summary}`).join("\n"));
@@ -48,6 +54,7 @@ const SPEC: Record<string, string> = {
 };
 export function buildJson(r: AIRequest): string {
   const parts = [`Reply with ONLY one JSON object, no markdown, in this shape: ${SPEC[r.kind]}`];
+  const guard = solutionGuard(r.kind, r.policy); if (guard) parts.push(guard);
   if (r.topicTitle) parts.push(`Current topic: ${r.topicTitle}`);
   if (r.context.length) parts.push("Lecture content (in order):\n" + r.context.map((c, i) => `${i + 1}. ${c}`).join("\n"));
   if (r.selected.length) parts.push("Selected by student:\n" + r.selected.map((c) => `> ${c}`).join("\n"));

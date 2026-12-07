@@ -1,5 +1,7 @@
 # Pricing (one page)
 
+> **Business planning only.** Prices, plans and margins here are untested assumptions. Product decisions follow [PRODUCT.md](PRODUCT.md) (learning over engagement, teacher stays central); nothing here overrides it, and no plan may reward time-in-app or AI volume.
+
 Principle: charge for the teacher's **time saved**, not for student seats, until a school has seen real usage.
 
 | Plan | Price | For | Includes |

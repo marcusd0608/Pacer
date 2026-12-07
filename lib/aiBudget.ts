@@ -164,6 +164,6 @@ export async function strike(client: string, reason: string) {
   console.warn(JSON.stringify({ ai: "abuse", reason, client: client.slice(0, 8), strikes: n }));
 }
 
-export function logUsage(entry: { kind: AIKind; client: string; room?: string; model: string; units: number; input?: number; output?: number; ms: number; from: "ai" | "cache" | "shared" }) {
+export function logUsage(entry: { kind: AIKind; client: string; room?: string; model: string; /** Hint ladder rung (0 nudge to 3 full help) in hints-only rooms, for counting hints versus full answers in server logs. No student identity. */ rung?: number; units: number; input?: number; output?: number; ms: number; from: "ai" | "cache" | "shared" }) {
   console.info(JSON.stringify({ ai: "usage", ...entry, client: entry.client.slice(0, 8), room: roomName(entry.room) }));
 }

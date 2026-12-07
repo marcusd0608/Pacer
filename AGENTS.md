@@ -14,6 +14,7 @@ Pacer is a live classroom whiteboard (Next.js, React 19, Supabase Realtime, Clau
 
 ## Read first
 
+- [docs/PRODUCT.md](docs/PRODUCT.md): the product direction, principles and AI guardrails. Read it before changing behavior. If a request conflicts with its Principles or Guardrails, flag the conflict instead of silently implementing it, and never weaken a guardrail or privacy rule to ship faster. Section 16 tracks what is and isn't built.
 - [README.md](README.md): setup, environment variables, features, repository map.
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): how a live room works, room state fields, the classroom screen's landmarks, every place AI is called, the motion system, and known gotchas.
 - [supabase/README.md](supabase/README.md): database scripts, in order, with what is installed.

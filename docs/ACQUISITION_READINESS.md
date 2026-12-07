@@ -1,5 +1,7 @@
 # Making Pacer a company someone would buy
 
+> **Business planning only.** This is not product direction. [PRODUCT.md](PRODUCT.md) wins on any conflict. In particular, "usage" metrics below must not be pursued at the cost of learning outcomes, and the guide's rule against student tracking applies. Nothing here is a claim about current traction: there are no users yet.
+
 Honest premise: companies like Instructure (Canvas), Kahoot, Pear Deck, Nearpod and GoGuardian buy **users, revenue, distribution or a team**, not a good idea. Features are copied in a quarter. What is hard to copy is below.
 
 ## What you can and can't protect

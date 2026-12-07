@@ -31,6 +31,8 @@ export interface RoomState {
   splitView?: boolean;
   /** The teacher paused student AI help. */
   aiPaused?: boolean;
+  /** Teacher-set AI level while AI is on: "hints" (default) or "free". See lib/aiPolicy.ts. */
+  aiLevel?: "hints" | "free";
   /** Pause student AI while a check-in question is open (on unless the teacher turns it off). */
   aiAutoPause?: boolean;
   boardPosition?: [number, number];
@@ -51,6 +53,8 @@ export type AIKind = "explain" | "why" | "simplify" | "example" | "snip" | "foll
 export interface AIRequest {
   kind: AIKind; selected: string[]; context: string[]; topicTitle?: string; topics?: { title: string; summary: string }[];
   mode: Mode; image?: string; slide?: boolean; /** Live room code: the server refuses when that room's teacher has paused AI. */ room?: string; question?: string; history?: { role: "user" | "assistant"; text: string }[]; detail?: "short" | "long"; stats?: string;
+  /** Set by the server from the room's signed state; anything the client sends here is ignored. */
+  policy?: { level: "hints" | "free"; step: 0 | 1 | 2 | 3 };
 }
 export interface AIResponse { text: string; title?: string; summary?: string; newTopic?: boolean; data?: unknown; source: "ai" | "demo"; error?: string }
 export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);

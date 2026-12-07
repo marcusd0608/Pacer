@@ -11,6 +11,7 @@ import { GENERAL_NOTES, useTopicNotes } from "@/lib/useTopicNotes";
 import { privateNoteKey } from "@/lib/privateNoteKey";
 import { boardRpc, useBoardCollaboration, usePrivateAnnotations } from "@/lib/useBoardCollaboration";
 import { publishAiState } from "@/lib/aiPause";
+import { DEFAULT_AI_LEVEL } from "@/lib/aiPolicy";
 import { suggestionsForSlide } from "@/lib/slideQuestions";
 import { planCheckins, savePlan, savedPlan, setSuggestionsEnabled, suggestionsEnabled, type CheckinPlan } from "@/lib/checkins";
 import Link from "next/link";
@@ -527,18 +528,20 @@ export function Classroom({ code, review }: { code: string; review?: {
   const inkTool = tool === "highlight" ? "highlight" : "pen";
   // Teacher-controlled AI pause: on by choice, and automatically while a check-in is open (unless turned off).
   const aiOff = !!state?.aiPaused || (state?.aiAutoPause !== false && !!state?.question?.open);
+  const aiLevel = state?.aiLevel ?? DEFAULT_AI_LEVEL;
   const askRoomAI = (body: Parameters<typeof askAI>[0]) => askAI({ ...body, room: code });
   const [aiNotice, setAiNotice] = useState("");
   useEffect(() => { if (!aiNotice) return; const t = window.setTimeout(() => setAiNotice(""), 3200); return () => window.clearTimeout(t); }, [aiNotice]);
   /** A student tried something that uses AI while it's paused: say so, and count it (anonymously) for the teacher. */
   const blockedAI = () => { setAiNotice("Your teacher has paused AI help for now. Clip and your notes still work."); sendEvent("blocked", null, live); };
   // The teacher's browser signs each pause change so the AI route can enforce it (lib/aiPause.ts).
-  const publishedAi = useRef<boolean | null>(null);
+  const publishedAi = useRef<string | null>(null);
   useEffect(() => {
-    if (!isTeacher || review || !state || publishedAi.current === aiOff) return;
-    publishedAi.current = aiOff;
-    void publishAiState(code, aiOff).catch(() => {});
-  }, [isTeacher, review, aiOff, code, !!state]);
+    const key = `${aiOff}:${aiLevel}`;
+    if (!isTeacher || review || !state || publishedAi.current === key) return;
+    publishedAi.current = key;
+    void publishAiState(code, aiOff, aiLevel).catch(() => {});
+  }, [isTeacher, review, aiOff, aiLevel, code, !!state]);
   // Students: when AI pauses, close any open answer and leave snip (Clip keeps working).
   useEffect(() => {
     if (isTeacher || !aiOff) return;
@@ -1405,6 +1408,12 @@ export function Classroom({ code, review }: { code: string; review?: {
             <span aria-hidden="true">Student AI:</span>
             <span className="ai-toggle-state" aria-hidden="true" data-state={aiOff ? "paused" : "on"}><span>on</span><span>paused</span></span>
             {aiOff && blockedEvents > 0 && <span key={blockedEvents} className="ai-toggle-count" aria-hidden="true" title="Times students tried AI while it was paused (anonymous)">{blockedEvents}</span>}
+          </button>}
+          {isTeacher && !state.ended && <button className="btn btn-outline btn-sm" aria-pressed={aiLevel === "free"}
+            aria-label={`AI mode: ${aiLevel === "free" ? "explains freely" : "hints only"}. Click to switch.`}
+            title={aiLevel === "free" ? "Students get full explanations. Click for hints only (students try first, then get nudges)." : "Students get nudges and hints first, with full help only after several tries. Click to let AI explain freely."}
+            onClick={() => mutate((room) => ({ ...room, aiLevel: (room.aiLevel ?? DEFAULT_AI_LEVEL) === "hints" ? "free" : "hints" }))}>
+            AI mode: {aiLevel === "free" ? "explains freely" : "hints only"}
           </button>}
           {isTeacher && <button className="btn btn-outline btn-sm" onClick={() => { setShowClassTools(false); toggleInsights(!showInsights); }} aria-pressed={showInsights}>Insights{alerts.length ? ` (${alerts.length})` : ""}</button>}
           {isTeacher && <button className="btn btn-outline btn-sm" onClick={() => { setShowClassTools(false); setShowRecap(true); }}>Post-class package</button>}
