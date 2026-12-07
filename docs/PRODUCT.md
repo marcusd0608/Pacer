@@ -130,7 +130,7 @@ Last updated with the AI guardrail change. Anything not listed as done is not do
 
 | Guide item | Status | Where |
 |---|---|---|
-| 7.1 Attempt first | Partly: the first answer in a live room asks for an attempt (rung 1). Prompt-only, so it depends on the model following it, and it needs real-model evaluation. "Log when skipped" is not built. | `lib/aiPolicy.ts` |
+| 7.1 Attempt first | Done in the prompt: the first answer asks for an attempt (rung 1). A visible **Show me more** button (and skip phrases) moves up one rung, and each skip is written to the server usage log (no student identity). Depends on the model following the prompt, so it needs real-model evaluation. | `lib/aiPolicy.ts`, `components/AskPanel.tsx`, `app/api/ai/route.ts` |
 | 7.2 Hint ladder | Done for text help in live rooms: nudge, hint, one step, then full help, by how many answers the student has already received (asking to skip moves one rung). Graph and visualize stop before the answer in hints-only mode. | `lib/aiPolicy.ts`, `lib/prompt.ts` |
 | 7.3 Teacher AI mode | Done: "AI mode" button in the class menu (Hints only default / Explains freely) plus the existing Student AI on/paused switch for Off. The level is part of the teacher-signed room state, so the server uses it, not the request. | `components/Classroom.tsx`, `lib/aiPause.ts` |
 | 7.4 Pause during check-ins, server-enforced | Done (pre-existing). | `app/api/ai/route.ts`, `lib/aiPause.ts` |
@@ -139,16 +139,16 @@ Last updated with the AI guardrail change. Anything not listed as done is not do
 | 7.7, 7.8, 7.11 Grounded, uncertain, short | In the system prompt. Unverified against a real model. | `lib/prompt.ts` |
 | 7.9 No grade use without teacher review | Check-in grading is the teacher's own key, not AI. AI output is never used for grades. | |
 | 7.10 No names to the AI | Requests carry no names. Covered by a test on the prompt text only; request fields are not otherwise audited. | `tests/ai-policy.test.mjs` |
-| 7.12 Log hint vs full answer | Rung is written to the server usage log (no student identity). No teacher-facing summary yet. | `app/api/ai/route.ts` |
+| 7.12 Log hint vs full answer | Rung and skips go to the server usage log with no student identity. Teachers also see an aggregate line in Insights ("AI help given: N hints · M full explanations"), shown only when 3 or more students are involved, or in small-group mode. Counts only; no text and no names. | `app/api/ai/route.ts`, `components/Insights.tsx` |
 | 10 Security & privacy | Not done. Browser-held teacher token, public realtime channel, no review. Do not use with real students. | |
 | 14.1 Real AI + test set | Not done. Needs an API key and a set of boards with known answers. | |
 | 14.5 Accessibility pass | Axe checks run in CI; a full WCAG 2.2 AA pass is not done. | `tests/e2e/a11y.mjs` |
 
-The guardrails apply only in live rooms (the request carries a room code). Solo study of a saved lesson has no teacher to set a level, so it is unchanged. In demo mode (no AI key) answers are prewritten and ignore the ladder.
+The ladder applies in live rooms (teacher-set level, default hints) and in solo study of saved lessons (no teacher, so always hints first). In demo mode (no AI key) answers are prewritten and ignore the ladder, and the hint-versus-full count stays empty.
 
 ## 17. Open questions (answer before relying on the guardrails)
 - Does the model actually refrain from solving at rungs 1 and 2, and read handwriting well enough to give a useful nudge? Needs a test set and a real-model run.
-- Is a nudge-first Snip too frustrating for a lost student? "Skip" phrases advance one rung; a visible "Show me more" button would be clearer.
-- Should the teacher see an aggregate "hints vs full answers" count in Insights (guide section 8)? The data is logged server-side only.
+- Is a nudge-first Snip still too frustrating for a lost student, even with the **Show me more** button? Watch real students before tuning the rungs.
+- Is the hint-versus-full count in Insights useful to teachers, or noise? Ask the pilot teacher.
 - Pause/level signals live in the existing Supabase table. Until real accounts exist (section 10), a determined student could still forge client state; the signed signal limits this but does not remove it.
 - Who is the first pilot teacher, and what does a consented pilot need legally?

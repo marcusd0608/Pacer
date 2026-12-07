@@ -36,6 +36,12 @@ export function Insights({ state, events, connected, demo }: { state: RoomState;
   const rows = all.filter((r) => demo || r.students >= MIN_GROUP);
   const hidden = all.length - rows.length;
   const ck = checkinStats(state, events);
+  // How much AI help was a hint versus a full explanation. Anonymous: shown only when enough students are involved.
+  const aiHelp = useMemo(() => {
+    const given = events.filter((e) => e.kind === "hint" || e.kind === "full");
+    if (!given.length || (!demo && new Set(given.map((e) => e.sid)).size < MIN_GROUP)) return null;
+    return { hints: given.filter((e) => e.kind === "hint").length, full: given.filter((e) => e.kind === "full").length };
+  }, [events, demo]);
 
   const bars = useMemo(() => {
     const end = Date.now(); const out = Array(10).fill(0) as number[];
@@ -61,6 +67,7 @@ export function Insights({ state, events, connected, demo }: { state: RoomState;
         {[["Connected", connected], ["Need help", needHelp], ["Questions", totalAsks]].map(([l, v]) => (
           <div key={l as string} className="rounded-[16px] bg-taupe p-3"><div className="text-2xl font-light">{v}</div><div className="text-xs text-smoke">{l}</div></div>))}
       </div>
+      {aiHelp && <p className="mt-3 rounded-[16px] bg-taupe p-3 text-xs" data-testid="ai-help">AI help given: {aiHelp.hints} hint{aiHelp.hints === 1 ? "" : "s"} · {aiHelp.full} full explanation{aiHelp.full === 1 ? "" : "s"}. Many full explanations can mean the lesson needs a pause.</p>}
       {ck && <Poll ck={ck} classSize={connected} />}
       <div className="mt-4"><p className="text-xs text-smoke">Confusion flags, last 10 minutes</p>
         <div className="mt-1 flex h-10 items-end gap-1" role="img" aria-label={`Confusion flags per minute: ${bars.join(", ")}`}>{bars.map((n, i) => <div key={i} className="flex-1 rounded-sm bg-sky" style={{ height: `${Math.max(6, (n / maxBar) * 100)}%`, opacity: n ? 1 : 0.25 }} />)}</div></div>

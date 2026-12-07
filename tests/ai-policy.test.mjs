@@ -74,3 +74,19 @@ test("the assistant is told not to invent, to say when it can't read, and not to
   assert.match(SYSTEM, /cannot read the handwriting/);
   assert.match(SYSTEM, /student's name/);
 });
+
+test("the Show me more button moves one rung up and counts as a skip", () => {
+  assert.equal(policy.isSkip("Show me more help"), true);
+  assert.equal(policy.isSkip("why does 6 move over?"), false);
+  assert.equal(policy.ladderStep([{ role: "user" }, { role: "assistant" }], "Show me more help"), 2);
+});
+
+test("hint and full-answer events never count as questions or concepts needing attention", async () => {
+  const { computeRows } = await import("../lib/insights.ts");
+  const state = { blocks: [{ id: "b1", topicId: "t1", content: "2x + 6 = 14" }], topics: [{ id: "t1", title: "Linear" }] };
+  const ev = (kind, sid) => ({ id: kind + sid, sid, kind, blockId: "b1", topicId: "t1", ts: Date.now() });
+  const out = computeRows(state, [ev("ask", "a"), ev("hint", "a"), ev("full", "b"), ev("hint", "c")]);
+  assert.equal(out.totalAsks, 1);
+  assert.equal(out.rows.length, 1);
+  assert.equal(out.rows[0].students, 1);
+});

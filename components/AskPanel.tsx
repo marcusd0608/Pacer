@@ -22,7 +22,8 @@ const CHIPS: { label: string; kind: string; guided?: boolean }[] = [
   { label: "Give an example", kind: "example" }, { label: "Step by step", kind: "explain", guided: true },
 ];
 
-export function AskPanel({ rect, boardW, boardH, excerpt, basedOn, msgs, loading, error, empty, suggestion, onSend, onQuiz, onClose, onFeedback, fed, onSaveClip, onSaveAnswer, reduced = false }: {
+export function AskPanel({ hintsOnly = false, rect, boardW, boardH, excerpt, basedOn, msgs, loading, error, empty, suggestion, onSend, onQuiz, onClose, onFeedback, fed, onSaveClip, onSaveAnswer, reduced = false }: {
+  /** Hints-only AI: answers start as nudges, and "Show me more" asks for the next step. */ hintsOnly?: boolean;
   rect: Rect; boardW: number; boardH: number; excerpt: string; basedOn: string; msgs: Msg[]; loading: boolean; error: string; empty: boolean; suggestion: string; reduced?: boolean;
   onSend: (kind: string, q?: string, guided?: boolean) => void; onQuiz: (correct: boolean) => void; onClose: () => void; onFeedback: (k: "helped" | "confused" | "another") => void; fed: string;
   /** Saves the snipped board content to the student's notes. */ onSaveClip?: () => void;
@@ -122,7 +123,7 @@ export function AskPanel({ rect, boardW, boardH, excerpt, basedOn, msgs, loading
       </div>
       <div className="ai-conversation space-y-3 p-4" aria-live="polite">
         {empty && <p className="text-sm text-smoke">There are no notes inside that box. Try drawing it around some writing.</p>}
-        {!empty && msgs.length === 0 && !loading && <p className="text-sm text-smoke">What would you like to understand?</p>}
+        {!empty && msgs.length === 0 && !loading && <p className="text-sm text-smoke">What would you like to understand?{hintsOnly && " Try it first: AI help starts with a nudge, and you can tap Show me more any time."}</p>}
         {msgs.map((m, i) => m.role === "user" ? (
           <p key={i} className="ml-8 rounded-2xl bg-taupe px-3 py-2 text-sm">{m.text}</p>
         ) : (
@@ -137,6 +138,7 @@ export function AskPanel({ rect, boardW, boardH, excerpt, basedOn, msgs, loading
         {error && <p className="text-sm text-sky-deep" role="alert">{error} <button className="underline" onClick={() => onSend("explain")}>Try again</button></p>}
         {last?.role === "assistant" && !loading && (
           <div className="flex flex-wrap gap-2 pt-1">
+            {hintsOnly && !last.view && <button className="btn btn-sm" onClick={() => onSend("followup", "Show me more help")}>Show me more</button>}
             <button className={`btn btn-outline btn-sm ${fed === "helped" ? "chip-on" : ""}`} onClick={() => onFeedback("helped")}>That helped</button>
             <button className={`btn btn-outline btn-sm ${fed === "confused" ? "chip-on" : ""}`} onClick={() => onFeedback("confused")}>Still confused</button>
             <button className="btn btn-outline btn-sm" onClick={() => onFeedback("another")}>Try another explanation</button>

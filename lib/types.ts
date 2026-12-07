@@ -45,7 +45,7 @@ export interface RoomState {
 }
 export interface SharedRecap { recap: string; keyPoints: string[]; practice: { question: string; answer: string }[]; catchup: string; ts: number }
 export interface ClassRef { id: string; name: string; color?: string; /** Lets a signed-in student join the class from a meeting. */ joinCode?: string }
-export interface FeedbackEvent { id: string; sid: string; kind: "ask" | "confused" | "helped" | "answer" | "blocked"; blockId: string | null; topicId: string | null; ts: number; correct?: boolean; questionId?: string }
+export interface FeedbackEvent { id: string; sid: string; kind: "ask" | "confused" | "helped" | "answer" | "blocked" | /** An AI answer short of the full solution. */ "hint" | /** A full AI explanation. */ "full"; blockId: string | null; topicId: string | null; ts: number; correct?: boolean; questionId?: string }
 export type Mode = "standard" | "focus" | "guided" | "example";
 export interface Prefs { mode: Mode; textSize: number; reduceMotion: boolean; popups: boolean; /** Guided review on saved lessons. */ guide: boolean; scores: Record<Mode, number> }
 export const DEFAULT_PREFS: Prefs = { mode: "standard", textSize: 100, reduceMotion: false, popups: true, guide: true, scores: { standard: 0, focus: 0, guided: 0, example: 0 } };
@@ -56,5 +56,5 @@ export interface AIRequest {
   /** Set by the server from the room's signed state; anything the client sends here is ignored. */
   policy?: { level: "hints" | "free"; step: 0 | 1 | 2 | 3 };
 }
-export interface AIResponse { text: string; title?: string; summary?: string; newTopic?: boolean; data?: unknown; source: "ai" | "demo"; error?: string }
+export interface AIResponse { /** Hint ladder rung (0 to 3) in hints-only rooms. Sent only for live AI help answers. */ rung?: 0 | 1 | 2 | 3; text: string; title?: string; summary?: string; newTopic?: boolean; data?: unknown; source: "ai" | "demo"; error?: string }
 export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);

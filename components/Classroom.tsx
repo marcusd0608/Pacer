@@ -936,6 +936,8 @@ export function Classroom({ code, review }: { code: string; review?: {
         context: a.slideTitle ? [] : state.blocks.map((b) => b.content), topicTitle: a.slideTitle ?? tp?.title ?? a.topicTitle, mode: guided ? "guided" : prefs.mode, question, history, image: a.image, slide: !!a.slideTitle });
       const view = (k === "graph" || k === "visual" || k === "quiz") && r.data ? { type: k, data: r.data } : undefined;
       setMsgs((m) => [...m, { role: "assistant", text: r.text, source: r.source, view }]);
+      // Anonymous count for the teacher: a hint or a full explanation (no text leaves this device).
+      if (r.rung !== undefined) sendEvent(r.rung >= 3 ? "full" : "hint", sel[0]?.id ?? null, sel[0]?.topicId ?? null);
     } catch (e) { setError(e instanceof Error ? `${e.message}.` : "Something went wrong."); }
     finally { setLoading(false); }
   };
@@ -1271,7 +1273,7 @@ export function Classroom({ code, review }: { code: string; review?: {
       }}>
       <AnimatedPanel open={!!anchor && !isTeacher && !aiOff && !!rect && showAsk} reduced={prefs.reduceMotion}>
       {anchor && rect && (
-        <AskPanel reduced={prefs.reduceMotion} key={`${anchor.slideTitle ?? "board"}:${anchor.rect.left}:${anchor.rect.top}:${anchor.ids.join()}:${anchor.image?.length ?? 0}`} rect={anchor.rect} boardW={rect.width} boardH={rect.height} empty={anchor.ids.length === 0 && !anchor.image && !anchor.topicTitle}
+        <AskPanel hintsOnly={!aiOff && (!!review || aiLevel === "hints")} reduced={prefs.reduceMotion} key={`${anchor.slideTitle ?? "board"}:${anchor.rect.left}:${anchor.rect.top}:${anchor.ids.join()}:${anchor.image?.length ?? 0}`} rect={anchor.rect} boardW={rect.width} boardH={rect.height} empty={anchor.ids.length === 0 && !anchor.image && !anchor.topicTitle}
           excerpt={anchor.slideTitle ?? ([...(anchor.image ? ["Board selection"] : []), ...sel.map((b) => b.content)].join("  ·  ") || `Topic: ${anchor.topicTitle}`)} basedOn={anchor.slideTitle ? "Selected slide only" : `${state.topics.find((t) => t.id === sel[0]?.topicId)?.title ?? anchor.topicTitle ?? "lecture"} · ${sel.length} note${sel.length === 1 ? "" : "s"}, plus nearby lecture context`}
           msgs={msgs} loading={loading} error={error} suggestion={suggestion} fed={fed}
           onSend={(k, q, g) => void ask(anchor, k as AIKind, q, g)} onQuiz={(ok) => rec(ok ? "quizRight" : "quizWrong")} onClose={() => { setAnchor(null); setMsgs([]); }} onFeedback={feedback}

@@ -16,12 +16,14 @@ const SOLUTION_KINDS: AIKind[] = ["graph", "visual"];
 export const isHelpKind = (kind: AIKind) => HELP_KINDS.includes(kind);
 export const isSolutionKind = (kind: AIKind) => SOLUTION_KINDS.includes(kind);
 
-const SKIP = /\b(skip|just tell me|just show me|show me the answer|give me the answer|i give up|i don't know|idk)\b/i;
+const SKIP = /\b(skip|show me more|just tell me|just show me|show me the answer|give me the answer|i give up|i don't know|idk)\b/i;
+/** The student asked to move on without trying (the "Show me more" button, or similar words). */
+export const isSkip = (question?: string) => !!question && SKIP.test(question);
 
 /** Where the student is on the hint ladder: each answer already given moves them one rung; asking to skip moves one more. */
 export function ladderStep(history: { role: string }[] | undefined, question?: string): AiPolicy["step"] {
   const given = (history ?? []).filter((h) => h.role === "assistant").length;
-  const bump = question && SKIP.test(question) ? 1 : 0;
+  const bump = isSkip(question) ? 1 : 0;
   return Math.min(3, given + bump) as AiPolicy["step"];
 }
 

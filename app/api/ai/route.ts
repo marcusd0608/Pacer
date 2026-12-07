@@ -4,7 +4,7 @@ import { demoAnswer } from "@/lib/demo";
 import { buildJson, buildSummarize, buildUser, JSON_KINDS, SYSTEM } from "@/lib/prompt";
 import { checkAiLimits, clientId } from "@/lib/rateLimit";
 import { roomAiState } from "@/lib/aiPause";
-import { ladderStep } from "@/lib/aiPolicy";
+import { DEFAULT_AI_LEVEL, isHelpKind, isSkip, ladderStep } from "@/lib/aiPolicy";
 import { cached, cacheKey, logUsage, modelFor, once, overBudget, remember, requestSettings, spend, strike, units } from "@/lib/aiBudget";
 import type { AIKind, AIRequest, AIResponse, Mode } from "@/lib/types";
 
@@ -32,8 +32,8 @@ export async function POST(req: Request) {
   const room = typeof b.room === "string" && /^\d{6}$/.test(b.room) ? b.room : undefined;
   b = { ...b, image: typeof b.image === "string" ? b.image : undefined, selected: clip(b.selected, 12), context: clip(b.context, 40), question: b.question?.slice(0, 500), topicTitle: b.topicTitle?.slice(0, 200), stats: b.stats?.slice(0, 400), history: (b.history ?? []).filter((h) => typeof h.text === "string" && h.text.trim()).slice(-6).map((h) => ({ role: h.role, text: h.text.slice(0, 2000) })) };
   while (b.history?.length && b.history[0].role !== "user") b.history = b.history.slice(1);
-  // The teacher's AI level comes from the room's signed state, never from the request. Solo study (no room) has no teacher to set one.
-  b = { ...b, policy: roomState ? { level: roomState.level, step: ladderStep(b.history, b.question) } : undefined };
+  // The teacher's AI level comes from the room's signed state, never from the request. Solo study (no room) has no teacher to set one, so it gets the default (hints first).
+  b = { ...b, policy: { level: roomState?.level ?? DEFAULT_AI_LEVEL, step: ladderStep(b.history, b.question) } };
 
   const key = process.env.ANTHROPIC_API_KEY;
   if (!key) {
@@ -76,7 +76,7 @@ export async function POST(req: Request) {
       const j = (await r.json()) as { content?: { type?: string; text?: string }[]; usage?: Parameters<typeof units>[0] };
       const used = units(j.usage ?? {});
       await spend(client, used, room);
-      logUsage({ kind: b.kind, client, room, model, rung: b.policy?.level === "hints" ? b.policy.step : undefined, units: used, input: j.usage?.input_tokens, output: j.usage?.output_tokens, ms: Date.now() - started, from: "ai" });
+      logUsage({ kind: b.kind, client, room, model, rung: b.policy?.level === "hints" && isHelpKind(b.kind) ? b.policy.step : undefined, skip: isHelpKind(b.kind) && isSkip(b.question) ? true : undefined, units: used, input: j.usage?.input_tokens, output: j.usage?.output_tokens, ms: Date.now() - started, from: "ai" });
       const text = (j.content ?? []).filter((c) => c.type === "text").map((c) => c.text ?? "").join("").trim();
       if (!text) throw new Error("The AI didn't return an answer. Please try again");
       let value: AIResponse | null = null;
@@ -86,7 +86,7 @@ export async function POST(req: Request) {
       } else if (JSON_KINDS.includes(b.kind)) {
         try { value = { text: "", data: JSON.parse(text.replace(/^```(?:json)?|```$/g, "").trim()), source: "ai" }; }
         catch { /* fall back below */ }
-      } else value = { text, source: "ai" };
+      } else value = { text, source: "ai", rung: b.policy?.level === "hints" && isHelpKind(b.kind) ? b.policy.step : undefined };
       if (value) remember(ck, value);
       return value;
     });
